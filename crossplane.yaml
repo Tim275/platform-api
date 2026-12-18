@@ -1,9 +1,12 @@
 apiVersion: meta.pkg.crossplane.io/v1
 kind: Configuration
 metadata:
-  name: crossplane-apis
+  name: platform-api
   annotations:
-    meta.crossplane.io/source: github.com/Tim275/talos-homelab
+    meta.crossplane.io/maintainer: Tim275
+    meta.crossplane.io/source: github.com/Tim275/platform-api
+    meta.crossplane.io/license: Apache-2.0
+    meta.crossplane.io/description: Self-service APIs for customers, namespaces, n8n, Postgres and Azure app environments.
 spec:
   crossplane:
     version: ">=v2.4.0-0"

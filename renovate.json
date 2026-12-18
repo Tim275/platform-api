@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", "helpers:pinGitHubActionDigests"],
+  "semanticCommits": "enabled",
+  "timezone": "Europe/Berlin",
+  "crossplane": {
+    "managerFilePatterns": ["/^tests/functions\\.yaml$/"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images in compositions",
+      "managerFilePatterns": ["/^apis/.+\\.yaml$/"],
+      "matchStrings": ["image:\\s*(?<depName>[\\w.-]+(?:\\/[\\w.-]+)+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}
