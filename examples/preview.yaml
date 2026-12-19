@@ -1,0 +1,6 @@
+apiVersion: platform.tim275.github.io/v1alpha1
+kind: Preview
+metadata:
+  name: preview-demo-pr-1
+spec:
+  image: ghcr.io/tim275/preview-demo:0123abc

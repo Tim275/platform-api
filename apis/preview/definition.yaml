@@ -1,0 +1,29 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: previews.platform.tim275.github.io
+spec:
+  scope: Cluster
+  group: platform.tim275.github.io
+  names:
+    kind: Preview
+    plural: previews
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  description: Image to run, reads PGHOST, PGUSER and the other libpq variables.
+                  type: string
+                port:
+                  description: Port the app listens on, serves /healthz.
+                  type: integer
+                  default: 8080
