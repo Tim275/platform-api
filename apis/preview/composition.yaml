@@ -1,0 +1,204 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: preview
+spec:
+  compositeTypeRef:
+    apiVersion: platform.tim275.github.io/v1alpha1
+    kind: Preview
+  mode: Pipeline
+  pipeline:
+    - step: environment
+      functionRef:
+        name: function-environment-configs
+      input:
+        apiVersion: environmentconfigs.fn.crossplane.io/v1beta1
+        kind: Input
+        spec:
+          environmentConfigs:
+            - type: Reference
+              ref:
+                name: customers
+    - step: render
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource }}
+            {{- $env := index .context "apiextensions.crossplane.io/environment" }}
+            {{- $ns := $xr.metadata.name }}
+            {{- $host := printf "%s.%s" $ns $env.domain }}
+            {{- $port := $xr.spec.port | default 8080 }}
+            {{- $edge := $env.edge | default dict }}
+            ---
+            apiVersion: platform.tim275.github.io/v1alpha1
+            kind: CustomerNamespace
+            metadata:
+              name: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: namespace
+            spec:
+              postgres: true
+              quota:
+                requestsCpu: 500m
+                requestsMemory: 512Mi
+                limitsMemory: 1Gi
+            ---
+            apiVersion: platform.tim275.github.io/v1alpha1
+            kind: PostgresDatabase
+            metadata:
+              name: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: database
+            spec:
+              namespace: {{ $ns }}
+              reclaimPolicy: Delete
+              secretStore: openbao-customers-platform
+              appSecretStore: openbao-customers
+              secretKey: customers/{{ $ns }}/postgres
+            ---
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+              name: app
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: deployment
+            spec:
+              replicas: 1
+              selector:
+                matchLabels:
+                  app: app
+              template:
+                metadata:
+                  labels:
+                    app: app
+                spec:
+                  automountServiceAccountToken: false
+                  securityContext:
+                    runAsUser: 65532
+                    runAsGroup: 65532
+                    runAsNonRoot: true
+                    seccompProfile:
+                      type: RuntimeDefault
+                  containers:
+                    - name: app
+                      image: {{ $xr.spec.image }}
+                      ports:
+                        - name: http
+                          containerPort: {{ $port }}
+                      securityContext:
+                        allowPrivilegeEscalation: false
+                        readOnlyRootFilesystem: true
+                        capabilities:
+                          drop: [ALL]
+                      env:
+                        - name: IMAGE
+                          value: {{ $xr.spec.image }}
+                        {{- range $var, $key := dict "PGHOST" "host" "PGPORT" "port" "PGDATABASE" "dbname" "PGUSER" "username" "PGPASSWORD" "password" }}
+                        - name: {{ $var }}
+                          valueFrom: {secretKeyRef: {name: {{ $ns }}-postgres, key: {{ $key }}}}
+                        {{- end }}
+                      resources:
+                        requests:
+                          cpu: 10m
+                          memory: 32Mi
+                        limits:
+                          memory: 128Mi
+                      readinessProbe:
+                        httpGet:
+                          path: /healthz
+                          port: http
+                        periodSeconds: 10
+            ---
+            apiVersion: v1
+            kind: Service
+            metadata:
+              name: app
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: service
+            spec:
+              selector:
+                app: app
+              ports:
+                - name: http
+                  port: {{ $port }}
+                  targetPort: http
+            ---
+            apiVersion: gateway.networking.k8s.io/v1
+            kind: HTTPRoute
+            metadata:
+              name: app
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: route
+                gotemplating.fn.crossplane.io/ready: "True"
+                external-dns.alpha.kubernetes.io/controller: tofu
+            spec:
+              parentRefs:
+                - name: envoy-gateway
+                  namespace: gateway
+                  sectionName: https
+              hostnames:
+                - {{ $host }}
+              rules:
+                - backendRefs:
+                    - name: app
+                      port: {{ $port }}
+            ---
+            apiVersion: gateway.envoyproxy.io/v1alpha1
+            kind: BackendTrafficPolicy
+            metadata:
+              name: app
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: traffic
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              targetRefs:
+                - group: gateway.networking.k8s.io
+                  kind: HTTPRoute
+                  name: app
+              rateLimit:
+                type: Global
+                global:
+                  rules:
+                    {{- range list "0.0.0.0/0" "::/0" }}
+                    - limit:
+                        requests: 60
+                        unit: Minute
+                      clientSelectors:
+                        - sourceCIDR:
+                            value: {{ . }}
+                            type: Distinct
+                    {{- end }}
+            {{- if $edge.target }}
+            ---
+            apiVersion: externaldns.k8s.io/v1alpha1
+            kind: DNSEndpoint
+            metadata:
+              name: app
+              namespace: {{ $ns }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: dns
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              endpoints:
+                - dnsName: {{ $host }}
+                  recordType: CNAME
+                  targets:
+                    - {{ $edge.target }}
+                  {{- if $edge.proxied }}
+                  providerSpecific:
+                    - name: external-dns.alpha.kubernetes.io/cloudflare-proxied
+                      value: "true"
+                  {{- end }}
+            {{- end }}
+    - step: ready
+      functionRef:
+        name: function-auto-ready
