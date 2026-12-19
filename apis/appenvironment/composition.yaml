@@ -126,7 +126,6 @@ spec:
             spec:
               forProvider:
                 displayName: {{ $xr.metadata.namespace }}-{{ $name }}
-                # OwnedBy: the provider must own app and service principal
                 owners:
                   - {{ $env.ownerObjectId }}
             ---

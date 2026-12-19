@@ -42,7 +42,6 @@ jobs:
               --required-resources examples/environmentconfig.yaml \
               --crossplane-version "$XP_VERSION" > "/tmp/rendered/$name.yaml"
           done
-          # with crossplane.yaml, validate also loads the provider schemas
           for f in crossplane.yaml apis/*/definition.yaml; do echo ---; cat "$f"; done > /tmp/extensions.yaml
           crossplane resource validate /tmp/extensions.yaml /tmp/rendered
 
