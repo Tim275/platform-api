@@ -23,6 +23,11 @@ spec:
                   description: Allows the namespace to reach the central Postgres.
                   type: boolean
                   default: false
+                hostnames:
+                  description: Hostnames the namespace may serve at the shared gateway.
+                  type: array
+                  items:
+                    type: string
                 quota:
                   description: Namespace totals, defaults 1 CPU and 2Gi requested, 4Gi memory limit.
                   type: object

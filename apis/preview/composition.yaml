@@ -43,6 +43,8 @@ spec:
                 gotemplating.fn.crossplane.io/composition-resource-name: namespace
             spec:
               postgres: true
+              hostnames:
+                - {{ $host }}
               quota:
                 requestsCpu: 500m
                 requestsMemory: 512Mi

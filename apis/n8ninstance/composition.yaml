@@ -45,6 +45,8 @@ spec:
                 gotemplating.fn.crossplane.io/composition-resource-name: namespace
             spec:
               postgres: true
+              hostnames:
+                - {{ $host }}
             ---
             apiVersion: platform.tim275.github.io/v1alpha1
             kind: PostgresDatabase
