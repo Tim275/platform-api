@@ -32,11 +32,17 @@ spec:
                 {{- if $xr.spec.postgres }}
                 postgres-access: "true"
                 {{- end }}
+                {{- if $xr.spec.hostnames }}
+                gateway-access: tenant
+                {{- end }}
                 platform.tim275.github.io/customer: "true"
                 pod-security.kubernetes.io/enforce: restricted
                 pod-security.kubernetes.io/audit: restricted
                 pod-security.kubernetes.io/warn: restricted
               annotations:
+                {{- if $xr.spec.hostnames }}
+                gateway-hostnames: {{ join "," $xr.spec.hostnames | quote }}
+                {{- end }}
                 gotemplating.fn.crossplane.io/composition-resource-name: namespace
             ---
             apiVersion: v1

@@ -4,3 +4,5 @@ metadata:
   name: n8n-k100
 spec:
   postgres: true
+  hostnames:
+    - k100-n8n.example.org
