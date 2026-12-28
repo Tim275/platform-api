@@ -31,7 +31,7 @@ spec:
             {{- $xr := .observed.composite.resource }}
             {{- $env := index .context "apiextensions.crossplane.io/environment" }}
             {{- $name := $xr.metadata.name }}
-            {{- $hash := sha256sum (printf "%s/%s/%s" $xr.metadata.namespace $name ($xr.metadata.uid | default "")) | trunc 22 }}
+            {{- $hash := sha256sum (printf "%s/%s/%s/%s" $env.tenantId $env.resourceGroup $xr.metadata.namespace $name) | trunc 22 }}
             {{- $obs := .observed.resources | default dict }}
             {{- $subnetId := dig "subnet" "resource" "status" "atProvider" "id" "" $obs }}
             {{- $storageId := dig "storage" "resource" "status" "atProvider" "id" "" $obs }}
