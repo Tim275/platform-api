@@ -4,6 +4,8 @@ metadata:
   name: customers
 data:
   domain: example.org
+  customerDomain: example.net
+  customerListener: https-customers
   edge:
     target: tunnel.example.net
     proxied: true
