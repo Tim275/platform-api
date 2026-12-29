@@ -33,7 +33,6 @@ spec:
             {{- $ns := $xr.metadata.name }}
             {{- $host := printf "%s.%s" $ns $env.domain }}
             {{- $port := $xr.spec.port | default 8080 }}
-            {{- $edge := $env.edge | default dict }}
             ---
             apiVersion: platform.tim275.github.io/v1alpha1
             kind: CustomerNamespace
@@ -140,7 +139,6 @@ spec:
               annotations:
                 gotemplating.fn.crossplane.io/composition-resource-name: route
                 gotemplating.fn.crossplane.io/ready: "True"
-                external-dns.alpha.kubernetes.io/controller: tofu
             spec:
               parentRefs:
                 - name: envoy-gateway
@@ -179,28 +177,6 @@ spec:
                             value: {{ . }}
                             type: Distinct
                     {{- end }}
-            {{- if $edge.target }}
-            ---
-            apiVersion: externaldns.k8s.io/v1alpha1
-            kind: DNSEndpoint
-            metadata:
-              name: app
-              namespace: {{ $ns }}
-              annotations:
-                gotemplating.fn.crossplane.io/composition-resource-name: dns
-                gotemplating.fn.crossplane.io/ready: "True"
-            spec:
-              endpoints:
-                - dnsName: {{ $host }}
-                  recordType: CNAME
-                  targets:
-                    - {{ $edge.target }}
-                  {{- if $edge.proxied }}
-                  providerSpecific:
-                    - name: external-dns.alpha.kubernetes.io/cloudflare-proxied
-                      value: "true"
-                  {{- end }}
-            {{- end }}
     - step: ready
       functionRef:
         name: function-auto-ready
