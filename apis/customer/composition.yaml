@@ -29,7 +29,7 @@ spec:
               annotations:
                 gotemplating.fn.crossplane.io/composition-resource-name: {{ $service }}
             spec:
-              address: {{ $xr.spec.address }}
+              address: {{ $xr.spec.address | quote }}
               suspended: {{ $xr.spec.suspended | default false }}
             {{- end }}
             ---

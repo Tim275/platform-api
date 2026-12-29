@@ -3,5 +3,5 @@ kind: Customer
 metadata:
   name: k100
 spec:
-  address: lab
+  address: "2024"
   services: [n8n]
