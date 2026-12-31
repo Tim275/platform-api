@@ -76,8 +76,10 @@ spec:
                   defaultRequest:
                     cpu: 100m
                     memory: 128Mi
+                    ephemeral-storage: 100Mi
                   default:
                     memory: 512Mi
+                    ephemeral-storage: 2Gi
                   max:
                     memory: {{ $limit | quote }}
             ---
@@ -136,6 +138,8 @@ spec:
                     - cidr: 0.0.0.0/0
                       except:
                         - 10.0.0.0/8
+                        - 100.64.0.0/10
+                        - 169.254.0.0/16
                         - 172.16.0.0/12
                         - 192.168.0.0/16
                   toPorts:
