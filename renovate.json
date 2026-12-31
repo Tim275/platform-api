@@ -1,8 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:best-practices", "helpers:pinGitHubActionDigests"],
+  "extends": ["config:best-practices", "helpers:pinGitHubActionDigests", "group:allNonMajor"],
   "semanticCommits": "enabled",
   "timezone": "Europe/Berlin",
+  "schedule": ["before 6am on monday"],
   "ignorePaths": [],
   "crossplane": {
     "managerFilePatterns": ["/^tests/functions\\.yaml$/"]
@@ -17,11 +18,9 @@
   ],
   "packageRules": [
     {
-      "description": "n8n releases almost daily",
       "matchDatasources": ["github-releases"],
       "matchPackageNames": ["n8n-io/n8n"],
-      "extractVersion": "^n8n@(?<version>.+)$",
-      "schedule": ["before 6am on monday"]
+      "extractVersion": "^n8n@(?<version>.+)$"
     }
   ]
 }
