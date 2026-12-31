@@ -3,16 +3,25 @@
   "extends": ["config:best-practices", "helpers:pinGitHubActionDigests"],
   "semanticCommits": "enabled",
   "timezone": "Europe/Berlin",
+  "ignorePaths": [],
   "crossplane": {
     "managerFilePatterns": ["/^tests/functions\\.yaml$/"]
   },
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Images in compositions",
+      "description": "# renovate: <datasource>=<depName>",
       "managerFilePatterns": ["/^apis/.+\\.yaml$/"],
-      "matchStrings": ["image:\\s*(?<depName>[\\w.-]+(?:\\/[\\w.-]+)+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
-      "datasourceTemplate": "docker"
+      "matchStrings": ["(?<currentValue>[\\w+\\.\\-]*)['\",;]*\\s*#\\s*renovate:\\s*(?<datasource>\\S+)=(?<depName>\\S+)"]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "n8n releases almost daily",
+      "matchDatasources": ["github-releases"],
+      "matchPackageNames": ["n8n-io/n8n"],
+      "extractVersion": "^n8n@(?<version>.+)$",
+      "schedule": ["before 6am on monday"]
     }
   ]
 }

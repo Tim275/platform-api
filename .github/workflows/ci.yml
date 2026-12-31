@@ -46,6 +46,11 @@ jobs:
           for f in crossplane.yaml apis/*/definition.yaml; do echo ---; cat "$f"; done > /tmp/extensions.yaml
           crossplane resource validate /tmp/extensions.yaml /tmp/rendered
 
+      - name: Pods get no service account token
+        run: |
+          bad=$(yq -N 'select(.kind == "Deployment" and .spec.template.spec.automountServiceAccountToken != false) | .metadata.namespace' /tmp/rendered/*.yaml)
+          [ -z "$bad" ] || { echo "automountServiceAccountToken missing in: $bad"; exit 1; }
+
       - name: Build
         run: crossplane xpkg build --package-root . --examples-root examples --ignore '.github/*/*,tests/*' -o /tmp/apis.xpkg
 
